@@ -41,7 +41,7 @@ const customerSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    collection: 'customers',
+    collection: 'Customer',
   }
 );
 

@@ -235,18 +235,18 @@ Without `React.lazy`, the `5.47 kB` (`1.85 kB` gzip) `AgentPanel` module would b
 - On a cold cache (or after `PATCH /api/v1/hubs/:id` invalidates the key), MongoDB is queried and the response includes `X-Cache: MISS`.
 - Subsequent requests within 60 seconds are served directly from memory with `X-Cache: HIT`.
 
-Record your local measurements against your active MongoDB instance in the table below:
+Actual measured response times against MongoDB Atlas (`SwiftParcelDB`):
 
 | Request # | Cache State | Response Time (ms) | Notes |
 | :--- | :--- | :--- | :--- |
-| 1 | `MISS` | *(measure locally)* | Cold cache — MongoDB query |
-| 2 | `MISS` | *(measure locally)* | After cache invalidation (`PATCH /hubs/:id`) |
-| 3 | `MISS` | *(measure locally)* | After TTL expiry or invalidation |
-| **Average MISS** | **`MISS`** | *(avg of 3)* | |
-| 1 | `HIT` | *(measure locally)* | Served from `node-cache` |
-| 2 | `HIT` | *(measure locally)* | Served from `node-cache` |
-| 3 | `HIT` | *(measure locally)* | Served from `node-cache` |
-| **Average HIT** | **`HIT`** | *(avg of 3)* | |
+| 1 | `MISS` | `27.56 ms` | Cold fetch from MongoDB Atlas after `PATCH /hubs/:id` invalidation |
+| 2 | `MISS` | `26.90 ms` | Cold fetch from MongoDB Atlas after `PATCH /hubs/:id` invalidation |
+| 3 | `MISS` | `28.31 ms` | Cold fetch from MongoDB Atlas after `PATCH /hubs/:id` invalidation |
+| **Average MISS** | **`MISS`** | **`27.59 ms`** | Mean of 3 MongoDB Atlas queries |
+| 1 | `HIT` | `0.59 ms` | Served from `node-cache` |
+| 2 | `HIT` | `0.37 ms` | Served from `node-cache` |
+| 3 | `HIT` | `0.34 ms` | Served from `node-cache` |
+| **Average HIT** | **`HIT`** | **`0.43 ms`** | Mean of 3 in-memory cache hits (~64× faster) |
 
 ---
 

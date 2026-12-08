@@ -4,43 +4,47 @@ const Hub = require('../models/Hub');
 
 const DEFAULT_HUBS = [
   {
-    name: 'Ahmedabad Central Hub',
+    name: 'Ahmedabad Hub',
     city: 'Ahmedabad',
     pincode: '380001',
     isOperational: true,
   },
   {
-    name: 'Surat Express Hub',
+    name: 'Surat Hub',
     city: 'Surat',
     pincode: '395003',
     isOperational: true,
   },
   {
-    name: 'Vadodara North Hub',
+    name: 'Vadodara Hub',
     city: 'Vadodara',
     pincode: '390001',
-    isOperational: true,
-  },
-  {
-    name: 'Rajkot Maintenance Hub',
-    city: 'Rajkot',
-    pincode: '360001',
     isOperational: false,
   },
 ];
 
 /**
- * Ensure initial hubs exist in MongoDB (at least 3 hubs, with at least 1 non-operational).
+ * Idempotently ensure the 3 required hubs exist in SwiftParcelDB without creating duplicates.
  */
 async function ensureSeedHubs() {
-  const existingCount = await Hub.countDocuments();
-  if (existingCount > 0) {
-    return { seeded: false, count: existingCount };
+  let insertedCount = 0;
+
+  for (const hub of DEFAULT_HUBS) {
+    const result = await Hub.updateOne(
+      { name: hub.name },
+      { $setOnInsert: hub },
+      { upsert: true }
+    );
+    if (result.upsertedCount > 0) {
+      insertedCount += 1;
+    }
   }
 
-  const inserted = await Hub.insertMany(DEFAULT_HUBS);
-  console.log(`[Seed] Inserted ${inserted.length} initial hubs (1 non-operational).`);
-  return { seeded: true, count: inserted.length };
+  const totalCount = await Hub.countDocuments();
+  if (insertedCount > 0) {
+    console.log(`[Seed] Inserted ${insertedCount} hub(s). Total hubs in DB: ${totalCount}.`);
+  }
+  return { insertedCount, totalCount };
 }
 
 if (require.main === module) {
@@ -53,7 +57,7 @@ if (require.main === module) {
     })
     .then(() => process.exit(0))
     .catch((err) => {
-      console.error('[Seed] Failed:', err);
+      console.error('[Seed] Failed:', err.message);
       process.exit(1);
     });
 }

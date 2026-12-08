@@ -54,9 +54,14 @@ function LoginPage() {
       const fallbackPath = authenticatedUser.role === 'agent' ? '/agent' : '/parcels';
       navigate(location.state?.from || fallbackPath, { replace: true });
     } catch (err) {
-      setError(
-        err.response?.data?.message || 'Authentication failed. Please check your details and try again.'
-      );
+      const apiMessage = err.response?.data?.message;
+      if (apiMessage) {
+        setError(apiMessage);
+      } else if (!err.response || err.response.status >= 500) {
+        setError('Cannot reach the backend server (port 5000). Ensure backend/.env is configured and the backend is running.');
+      } else {
+        setError('Authentication failed. Please check your details and try again.');
+      }
     } finally {
       setSubmitting(false);
     }

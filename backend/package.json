@@ -4,9 +4,9 @@
   "description": "SwiftParcel Courier Booking & Tracking System Backend (ITUE301 SET A)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "seed": "node seed/seedHubs.js"
+    "start": "node --tls-max-v1.2 server.js",
+    "dev": "node --tls-max-v1.2 --watch server.js",
+    "seed": "node --tls-max-v1.2 seed/seedHubs.js"
   },
   "keywords": ["courier", "express", "mongodb", "mongoose", "jwt", "node-cache"],
   "author": "Hari Bhavsar (24CS009)",
