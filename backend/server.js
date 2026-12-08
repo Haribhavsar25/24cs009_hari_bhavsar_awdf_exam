@@ -7,17 +7,28 @@ const { registerNotificationListeners } = require('./listeners/notificationListe
 const PORT = Number(process.env.PORT) || 5000;
 
 async function startServer() {
-  try {
-    registerNotificationListeners();
-    await connectDB();
-    await ensureSeedHubs();
+  registerNotificationListeners();
 
-    app.listen(PORT, () => {
-      console.log(`[SwiftParcel] Backend server running on http://localhost:${PORT}`);
-    });
-  } catch (err) {
-    console.error('[SwiftParcel] Failed to start server:', err.message);
-    process.exit(1);
+  const maxAttempts = 4;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await connectDB();
+      await ensureSeedHubs();
+
+      app.listen(PORT, () => {
+        console.log(`[SwiftParcel] Backend server running on http://localhost:${PORT}`);
+      });
+      return;
+    } catch (err) {
+      console.error(
+        `[SwiftParcel] Startup attempt ${attempt}/${maxAttempts} failed:`,
+        err.message
+      );
+      if (attempt === maxAttempts) {
+        process.exit(1);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
   }
 }
 
