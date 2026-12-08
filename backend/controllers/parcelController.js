@@ -10,8 +10,62 @@ const ALLOWED_STATUS_TRANSITIONS = {
   'out-for-delivery': 'delivered',
 };
 
-function calculateCharge(weightKg, serviceType) {
-  const baseCharge = 50 + 20 * weightKg;
+const NEARBY_CITIES = new Set([
+  'ahmedabad',
+  'surat',
+  'vadodara',
+  'rajkot',
+  'gandhinagar',
+  'anand',
+  'bharuch',
+  'bhavnagar',
+  'jamnagar',
+]);
+
+const REGIONAL_METROS = new Set([
+  'mumbai',
+  'pune',
+  'nashik',
+  'jaipur',
+  'udaipur',
+  'indore',
+  'bhopal',
+]);
+
+const NATIONAL_METROS = new Set([
+  'delhi',
+  'new delhi',
+  'bengaluru',
+  'bangalore',
+  'hyderabad',
+  'chennai',
+  'kolkata',
+  'noida',
+  'gurugram',
+]);
+
+function getDestinationFee(originCity, destinationCity) {
+  const origin = String(originCity || '').trim().toLowerCase();
+  const dest = String(destinationCity || '').trim().toLowerCase();
+
+  if (!dest || dest === origin) {
+    return 0;
+  }
+  if (NEARBY_CITIES.has(dest)) {
+    return 30;
+  }
+  if (REGIONAL_METROS.has(dest)) {
+    return 60;
+  }
+  if (NATIONAL_METROS.has(dest)) {
+    return 90;
+  }
+  return 75;
+}
+
+function calculateCharge(weightKg, serviceType, originCity, destinationCity) {
+  const destinationFee = getDestinationFee(originCity, destinationCity);
+  const baseCharge = 50 + 20 * weightKg + destinationFee;
   const finalCharge = serviceType === 'express' ? baseCharge * 1.5 : baseCharge;
   return Math.round(finalCharge);
 }
@@ -53,7 +107,7 @@ async function createParcel(req, res, next) {
     }
 
     const trackingId = await generateUniqueTrackingId();
-    const charge = calculateCharge(weightKg, serviceType);
+    const charge = calculateCharge(weightKg, serviceType, hub.city, destinationCity);
 
     const parcel = await Parcel.create({
       trackingId,

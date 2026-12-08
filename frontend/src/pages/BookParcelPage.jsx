@@ -2,12 +2,68 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 
-function calculateEstimatedCharge(weightValue, serviceType) {
+const NEARBY_CITIES = new Set([
+  'ahmedabad',
+  'surat',
+  'vadodara',
+  'rajkot',
+  'gandhinagar',
+  'anand',
+  'bharuch',
+  'bhavnagar',
+  'jamnagar',
+]);
+
+const REGIONAL_METROS = new Set([
+  'mumbai',
+  'pune',
+  'nashik',
+  'jaipur',
+  'udaipur',
+  'indore',
+  'bhopal',
+]);
+
+const NATIONAL_METROS = new Set([
+  'delhi',
+  'new delhi',
+  'bengaluru',
+  'bangalore',
+  'hyderabad',
+  'chennai',
+  'kolkata',
+  'noida',
+  'gurugram',
+]);
+
+function getDestinationFee(originCity, destinationCity) {
+  const origin = String(originCity || '').trim().toLowerCase();
+  const dest = String(destinationCity || '').trim().toLowerCase();
+
+  if (!dest) {
+    return { fee: 0, label: 'Enter city' };
+  }
+  if (dest === origin) {
+    return { fee: 0, label: 'Same city (₹0)' };
+  }
+  if (NEARBY_CITIES.has(dest)) {
+    return { fee: 30, label: 'Nearby zone (+₹30)' };
+  }
+  if (REGIONAL_METROS.has(dest)) {
+    return { fee: 60, label: 'Regional metro (+₹60)' };
+  }
+  if (NATIONAL_METROS.has(dest)) {
+    return { fee: 90, label: 'National metro (+₹90)' };
+  }
+  return { fee: 75, label: 'Outstation (+₹75)' };
+}
+
+function calculateEstimatedCharge(weightValue, serviceType, destinationFee) {
   const numericWeight = Number(weightValue);
   if (!weightValue || Number.isNaN(numericWeight) || numericWeight <= 0) {
     return 0;
   }
-  const baseCharge = 50 + 20 * numericWeight;
+  const baseCharge = 50 + 20 * numericWeight + destinationFee;
   const finalCharge = serviceType === 'express' ? baseCharge * 1.5 : baseCharge;
   return Math.round(finalCharge);
 }
@@ -60,14 +116,19 @@ function BookParcelPage() {
     };
   }, []);
 
-  const estimatedCharge = useMemo(
-    () => calculateEstimatedCharge(weightKg, serviceType),
-    [weightKg, serviceType]
-  );
-
   const selectedHub = useMemo(
     () => hubs.find((h) => h._id === originHubId) || null,
     [hubs, originHubId]
+  );
+
+  const destinationPricing = useMemo(
+    () => getDestinationFee(selectedHub?.city, destinationCity),
+    [selectedHub, destinationCity]
+  );
+
+  const estimatedCharge = useMemo(
+    () => calculateEstimatedCharge(weightKg, serviceType, destinationPricing.fee),
+    [weightKg, serviceType, destinationPricing.fee]
   );
 
   const handleSubmit = async (e) => {
@@ -237,13 +298,20 @@ function BookParcelPage() {
               </strong>
             </div>
             <div className="breakdown-row">
+              <span>Destination ({destinationPricing.label})</span>
+              <strong>₹{destinationPricing.fee}</strong>
+            </div>
+            <div className="breakdown-row">
               <span>Service Multiplier</span>
               <strong>{serviceType === 'express' ? '1.5x (Express)' : '1.0x (Standard)'}</strong>
             </div>
           </div>
 
           <div className="formula-note">
-            Formula: {serviceType === 'express' ? '(50 + 20 × weight) × 1.5' : '50 + (20 × weight)'}
+            Formula:{' '}
+            {serviceType === 'express'
+              ? '(50 + 20 × weight + dest) × 1.5'
+              : '50 + (20 × weight) + dest'}
           </div>
         </aside>
       </div>
