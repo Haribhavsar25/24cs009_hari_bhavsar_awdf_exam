@@ -29,9 +29,7 @@ function sanitizeCustomer(customer) {
   };
 }
 
-/**
- * POST /api/v1/auth/register
- */
+
 async function register(req, res, next) {
   try {
     const { name, email, password, phone, role } = req.body;
